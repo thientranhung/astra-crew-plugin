@@ -1,0 +1,16 @@
+{
+  "name": "astra-crew",
+  "version": "0.1.0",
+  "description": "Owner-invoked read-only advisory roles for software design and review (architect, security, ux-designer) and a peer Agent Team party skill. Separate from the Astragentic delivery harness; never auto-spawned by pipeline roles.",
+  "author": {
+    "name": "Astraler Technology"
+  },
+  "keywords": [
+    "architect",
+    "security",
+    "ux",
+    "advisory",
+    "party-mode",
+    "astraler"
+  ]
+}

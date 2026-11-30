@@ -1,0 +1,26 @@
+{
+  "name": "astra-crew",
+  "owner": {
+    "name": "Astraler Technology"
+  },
+  "metadata": {
+    "description": "Owner-invoked read-only advisory specialist crew for Claude Code (architect, security, ux-designer) plus a peer Agent Team party skill."
+  },
+  "plugins": [
+    {
+      "name": "astra-crew",
+      "source": "./plugins/astra-crew",
+      "description": "Owner-invoked read-only advisory roles for software design and review (architect, security, ux-designer) and a peer Agent Team party skill. Separate from the Astragentic delivery harness; never auto-spawned by pipeline roles.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "keywords": [
+        "architect",
+        "security",
+        "ux",
+        "advisory",
+        "party-mode",
+        "astraler"
+      ]
+    }
+  ]
+}
