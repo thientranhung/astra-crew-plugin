@@ -5,7 +5,10 @@ The numbers here are leads that tell the reader where to look first.
 They are not findings. Nothing is written outside --out, and the repo is never modified.
 
 Usage:
-  python3 scan.py --repo <repo-root> --out <dir> [--path <subdir>] [--since-days 90]
+  python3 scan.py --repo <repo-root> --out <dir> [--path <subdir>] [--since-days 90] [--since-commit <sha>]
+
+--since-commit (incremental run): also lists the source files changed between <sha> and the HEAD
+captured at start, with renames followed, so the skill reads only what moved since the last run.
 
 Writes <out>/scan.json and <out>/reading-list.md.
 Every metric names its source. A metric whose tool is missing is reported as "chưa đo" and never guessed.
@@ -73,6 +76,60 @@ def churn(repo, since_days, files):
                 for j in range(i + 1, len(touched)):
                     pairs[(touched[i], touched[j])] += 1
     return commits, pairs, len(blocks)
+
+
+def changed_since(repo, sha, head, fileset):
+    """Source files changed between sha and head. Returns (rows, commit_count, note)."""
+    if run(['git', 'cat-file', '-e', sha + '^{commit}'], repo)[0] != 0:
+        return None, 0, 'không tìm thấy commit %s: chạy toàn bộ' % sha
+    if run(['git', 'merge-base', '--is-ancestor', sha, head], repo)[0] != 0:
+        return None, 0, 'commit %s không nằm trong lịch sử của HEAD (rebase/đổi nhánh?): chạy toàn bộ' % sha
+    rc, out, _ = run(['git', 'rev-list', '--count', '--no-merges', '%s..%s' % (sha, head)], repo)
+    ncommits = int(out.strip() or 0) if rc == 0 else 0
+    rc, ns, _ = run(['git', 'diff', '--numstat', '-M', sha, head], repo)
+    rc2, st, _ = run(['git', 'diff', '--name-status', '-M', sha, head], repo)
+    numstat = {}
+    for line in ns.splitlines():
+        parts = line.split('\t')
+        if len(parts) == 3:
+            path = parts[2]
+            if ' => ' in path:  # rename shown as a/{x => y}/b
+                path = re.sub(r'\{[^{}]* => ([^{}]*)\}', r'\1', path).replace('//', '/')
+            numstat[path] = (parts[0], parts[1])
+    rows = []
+    for line in st.splitlines():
+        parts = line.split('\t')
+        if len(parts) < 2:
+            continue
+        status, new = parts[0], parts[-1]
+        old = parts[1] if status.startswith(('R', 'C')) else None
+        if not (is_source(new) or (old and is_source(old))):
+            continue
+        if status != 'D' and new not in fileset:
+            continue  # outside scope, generated, or test
+        add, rem = numstat.get(new, ('?', '?'))
+        rows.append({'status': status[0], 'file': new, 'old': old, 'added': add, 'removed': rem})
+    return rows, ncommits, 'git diff -M %s..%s' % (sha[:10], head[:10])
+
+
+FAKE_PATH = re.compile(r'(fake|inmem|in_memory|memstore|memrepo|stub)', re.I)
+COPY_MARK = re.compile(r'(mirrors?\b|mirrored from|copied from|copy of\b|keep in sync|kept in sync|must match|same as .{0,40}\bin\b|duplicate[sd]? (of|from)|write-set|outside (this|the) ticket)', re.I)
+# Strong markers say the copy was forced or is kept by hand; plain "mirrors" is only counted per file.
+STRONG_MARK = re.compile(r'(write-set|outside (this|the) ticket|copied from|own copy|keep in sync|kept in sync|by hand|manually|byte-(identical|for-byte)|word-for-word)', re.I)
+COMMENT = re.compile(r'^\s*(//|#|/?\*|--)')
+
+
+def copy_markers(repo, files):
+    hits = []
+    for p in files:
+        try:
+            with open(os.path.join(repo, p), 'r', errors='ignore') as f:
+                for i, line in enumerate(f, 1):
+                    if COMMENT.match(line) and COPY_MARK.search(line):
+                        hits.append({'file': p, 'line': i, 'text': line.strip()[:160], 'strong': bool(STRONG_MARK.search(line))})
+        except OSError:
+            pass
+    return hits
 
 
 def go_metrics(repo, go_files, scripts_dir):
@@ -181,11 +238,14 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--path', default='')
     ap.add_argument('--since-days', type=int, default=90)
+    ap.add_argument('--since-commit', default='')
     a = ap.parse_args()
     repo = os.path.abspath(a.repo)
     scripts_dir = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(a.out, exist_ok=True)
     t0 = datetime.datetime.now()
+    rc, out, _ = run(['git', 'rev-parse', 'HEAD'], repo)
+    head = out.strip() if rc == 0 else ''
 
     files = [p for p in git_files(repo, a.path) if not generated_header(repo, p)]
     lines = {p: count_lines(repo, p) for p in files}
@@ -209,8 +269,18 @@ def main():
     swallowed = sorted([f for f in (go_fns or []) if f.get('blank_calls', 0) + f.get('empty_err_checks', 0) >= 3],
                        key=lambda f: -(f['blank_calls'] + f['empty_err_checks']))[:20]
     lang = collections.Counter(os.path.splitext(p)[1] for p in files)
+    fakes = [p for p in files if FAKE_PATH.search(p)]
+    markers = copy_markers(repo, files)
+    changed, changed_commits, changed_src = (None, 0, '')
+    if a.since_commit:
+        changed, changed_commits, changed_src = changed_since(repo, a.since_commit, head, set(files))
     scan = {
-        'repo': repo, 'path': a.path or '.', 'generated_at': t0.isoformat(timespec='seconds'),
+        'repo': repo, 'path': a.path or '.', 'generated_at': t0.isoformat(timespec='seconds'), 'head_commit': head,
+        'since_commit': a.since_commit or None, 'changed_since': changed, 'changed_commits': changed_commits,
+        'changed_source': changed_src,
+        'fakes': [{'file': p, 'lines': lines[p], 'churn': commits.get(p, 0)} for p in fakes],
+        'copy_markers': [m for m in markers if m['strong']][:150],
+        'copy_marker_files': [{'file': p, 'count': c} for p, c in collections.Counter(m['file'] for m in markers).most_common(30)],
         'sources': {'lines': 'đếm dòng file nguồn (đã lọc test, generated, vendor)', 'churn': churn_src,
                     'go_functions': go_src, 'js_functions': js_src, 'duplication': dup_src},
         'files': len(files), 'languages': dict(lang.most_common()),
@@ -238,7 +308,17 @@ def main():
     L = ['# Reading list (code-health scan)', '',
          'These numbers are leads for where to read first. They are not findings and do not go into the report as a table.', '',
          'Repo %s, scope %s, %d source files, scan took %.1f s.' % (repo, a.path or '.', len(files), scan['elapsed_s']), '',
+         'HEAD at scan start: %s' % (head or '?'), '',
          '## Sources', ''] + ['- %s: %s' % kv for kv in scan['sources'].items()]
+    if a.since_commit:
+        L += ['', '## Changed since last run (%s)' % changed_src, '']
+        if changed is None:
+            L += ['- ' + changed_src]
+        else:
+            L += ['%d commit (không tính merge), %d file nguồn đổi.' % (changed_commits, len(changed)), '']
+            L += ['- %s %s%s (+%s/-%s, churn %d)' % (c['status'], c['file'], (' (từ %s)' % c['old']) if c['old'] else '',
+                                                    c['added'], c['removed'], commits.get(c['file'], 0))
+                  for c in sorted(changed, key=lambda c: c['file'])]
     L += ['', '## Most complex functions', ''] + fn_rows(scan['top_complexity'])
     L += ['', '## Longest functions', ''] + fn_rows(scan['top_long_functions'])
     L += ['', '## Most parameters', ''] + fn_rows(scan['top_params'])
@@ -248,10 +328,20 @@ def main():
     L += ['', '## Files that change together', ''] + ['- %s <-> %s: %d commits' % (x['a'], x['b'], x['commits']) for x in scan['co_change']]
     L += ['', '## Possible swallowed errors (Go: blank-assigned calls or empty err checks)', ''] + \
          ['- %s:%s %s (blank=%d, empty-err=%d)' % (f['file'], f['line'], f['name'], f['blank_calls'], f['empty_err_checks']) for f in swallowed]
+    L += ['', '## Hand-written fakes (compare every method with the real implementation)', ''] + \
+         (['- %s (%d lines, churn %d)' % (x['file'], x['lines'], x['churn']) for x in scan['fakes']] or ['- không thấy file fake nào theo tên'])
+    strong = [m for m in markers if m['strong']]
+    L += ['', '## Comments that admit a forced or hand-kept copy (find the source and who folds it back)', '',
+          '%d comment nhắc tới bản sao; %d nói rõ bản sao bị ép (write-set, ngoài ticket) hoặc giữ đồng bộ bằng tay.' % (len(markers), len(strong)), ''] + \
+         (['- %s:%d %s' % (m['file'], m['line'], m['text']) for m in strong[:60]] or ['- không thấy'])
+    if len(strong) > 60:
+        L += ['- ... và %d chỗ nữa trong scan.json' % (len(strong) - 60)]
+    L += ['', 'File có nhiều comment "mirrors / copy" nhất:', ''] + ['- %s: %d' % (x['file'], x['count']) for x in scan['copy_marker_files'][:15]]
     L += ['', '## Duplication', ''] + (['- %s:%s <-> %s:%s (%d lines)' % (d['a'], d['a_line'], d['b'], d['b_line'], d['lines']) for d in dups] if dups else ['- ' + dup_src])
     with open(os.path.join(a.out, 'reading-list.md'), 'w') as f:
         f.write('\n'.join(L) + '\n')
-    print(json.dumps({'out': a.out, 'files': len(files), 'functions_measured': len(fns), 'elapsed_s': scan['elapsed_s'],
+    print(json.dumps({'out': a.out, 'head_commit': head, 'changed_files': None if changed is None else len(changed),
+                      'changed_commits': changed_commits, 'fakes': len(fakes), 'copy_markers': len(markers), 'copy_markers_strong': sum(1 for m in markers if m['strong']), 'files': len(files), 'functions_measured': len(fns), 'elapsed_s': scan['elapsed_s'],
                       'counts': scan['counts'], 'sources': scan['sources']}, ensure_ascii=False))
 
 

@@ -1,6 +1,6 @@
 {
   "name": "astra-crew",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Owner-invoked toolkit for Claude Code: read-only specialist agents (architect, security, ux-designer), a peer Agent Team party skill, and a code-health skill that reviews existing code for quality problems. Separate from the Astragentic delivery harness; never auto-spawned by pipeline roles.",
   "author": {
     "name": "Astraler Technology"

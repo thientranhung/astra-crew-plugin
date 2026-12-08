@@ -15,5 +15,5 @@ Rewritten in `plugins/astra-crew/skills/code-health/references/codebase-design.m
 
 ## What was not taken, and why
 - The HTML report with Tailwind/Mermaid from a CDN: the owner wants a plain report.md under `.scratch/`.
-- Writing GLOSSARY.md and offering ADRs during a grilling loop: code-health is read-only on the target repo.
+- Writing GLOSSARY.md and offering ADRs during a grilling loop: code-health is read-only on the target repo. Matt keeps no state between runs (the report goes to `$TMPDIR`); a rejected candidate is kept from coming back only through an ADR. code-health 0.2.1 keeps a ledger instead (`references/ledger.md`): stable IDs, the owner's rejections with reasons, and incremental runs that re-check open findings.
 - "Explore organically, no rigid heuristics" alone: on inception (2026-12-08), Matt's run read the 9 files with the most commits. Of the Go functions with cyclomatic ≥ 30 (closures counted), 29 of 37 sit outside those files; for functions ≥ 150 lines it is 67 of 80. code-health adds a measured reading list that includes cold giants.
