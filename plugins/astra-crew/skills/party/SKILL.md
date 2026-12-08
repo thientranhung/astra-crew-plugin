@@ -1,6 +1,8 @@
 ---
 name: party
-description: "Họp bàn tròn ngang hàng kiểu Agent Team (SendMessage) giữa các chuyên gia astra-crew (architect, security, ux-designer). Chỉ dùng khi owner gọi đích danh (`/astra-crew:party`); không bao giờ tự chạy từ pipeline (thomas, shaper, builder, qa, pr-reviewer)."
+description: "Họp bàn tròn ngang hàng kiểu Agent Team (SendMessage) giữa các chuyên gia astra-crew (architect, security, ux-designer). Chỉ dùng khi owner gọi đích danh (`/astra-crew:party`); không bao giờ tự chạy từ pipeline (thomas, ba, shaper, builder, quick-builder, dev, qa, pr-reviewer)."
+argument-hint: "<quyết định cần bàn> [architect|security|ux-designer ...]"
+disable-model-invocation: true
 ---
 
 # Astra Crew Party — Peer Agent Team Roundtable

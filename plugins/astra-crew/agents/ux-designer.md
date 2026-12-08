@@ -1,6 +1,6 @@
 ---
 name: ux-designer
-description: "UX & Accessibility Designer advisory role (read-only). Chỉ dùng khi owner gọi đích danh (`claude --agent ux-designer` hoặc `astra-crew:ux-designer`); không bao giờ tự spawn từ pipeline (thomas, shaper, builder, qa, pr-reviewer). Dùng để bàn luồng trải nghiệm, bản đồ trạng thái màn hình, rà soát UI theo design system (gọi lại astra-ui và astraler-ui-anti-slop) và kiểm tra WCAG 2.2 AA."
+description: "UX & Accessibility Designer advisory role (read-only). Chỉ dùng khi owner gọi đích danh (`claude --agent ux-designer` hoặc `astra-crew:ux-designer`); không bao giờ tự spawn từ pipeline (thomas, ba, shaper, builder, quick-builder, dev, qa, pr-reviewer). Dùng để bàn luồng trải nghiệm, bản đồ trạng thái màn hình, rà soát UI theo design system (gọi lại astra-ui và astraler-ui-anti-slop) và kiểm tra WCAG 2.2 AA."
 tools: Read, Grep, Glob, WebFetch, WebSearch, Skill, SendMessage
 ---
 

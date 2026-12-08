@@ -9,6 +9,7 @@ Reference-only distillations of external methodologies and agent-skill repositor
 | Source | Upstream Version / Commit | Directory | Primary Roles Informed |
 |---|---|---|---|
 | BMAD-METHOD | v7.1.0 (`6f79ae3`) | [`bmad-distilled-latest/`](./bmad-distilled-latest/README.md) | `architect` (`architecture.md`, `api-design.md`), `security` (`security-review.md`), `ux-designer` (`ux.md`) |
+| `mattpocock/skills` (MIT) | v1.3.2 | [`mattpocock-distilled/`](./mattpocock-distilled/README.md) | `code-health` skill (`references/codebase-design.md`) |
 | `addyosmani/agent-skills` | v0.6.18 (`e997ac5`) | [`addy-osmani-distilled/`](./addy-osmani-distilled/README.md) | `architect` (`api-and-interface-design.md`, `adrs-and-migrations.md`), `security` (`security-and-hardening.md`), `ux-designer` (`frontend-ui-and-a11y.md`) |
 
 ## Adding a New Upstream Distillation

@@ -1,6 +1,13 @@
 # astra-crew-plugin
 
-Owner-invoked advisory specialist roles for Claude Code, packaged as a standalone plugin for the `astraler-plugins` marketplace — completely separate from the `astragentic` delivery harness.
+Owner-invoked working toolkit for Claude Code (read-only specialist agents, a party roundtable, and code-health review), packaged as a standalone plugin for the `astraler-plugins` marketplace — completely separate from the `astragentic` delivery harness.
+
+## Install
+
+```text
+/plugin marketplace add thientranhung/astraler-plugins
+/plugin install astra-crew@astraler-plugins
+```
 
 ## Roles (`plugins/astra-crew/agents/`)
 
@@ -13,9 +20,11 @@ Owner-invoked advisory specialist roles for Claude Code, packaged as a standalon
 ## Skill (`plugins/astra-crew/skills/`)
 
 - **`party`** (`/astra-crew:party`): Peer **Agent Team** roundtable (`SendMessage` between specialists, never nested subagents) to debate cross-cutting design decisions and converge on a concrete recommendation for the owner.
+- **`code-health`** (`/astra-crew:code-health [sub-path]`): whole-codebase code-quality review. A bundled scan (`scripts/scan.py`: size, git churn and co-change, per-function complexity/length/params via Go `go/ast` or the project's eslint; missing tools reported as "chưa đo") picks where to read. Read-only subagents then read that code for god files, SRP and cohesion/coupling problems, shallow modules, long or complex functions, duplication and dead code. The output is `report.md` with findings at file:line, evidence and a refactor, tiered Strong / Worth exploring / Speculative. It never edits the target repo and sets no file-size rules. Requires `python3`; Go metrics need `go`, JS/TS metrics need the project's eslint.
 
 ## Guardrails
 
-- **Owner-invoked only**: every agent description forbids automatic spawning by delivery pipeline roles (`thomas`, `shaper`, `builder`, `qa`, `pr-reviewer`).
+- **Owner-invoked only**: every agent description forbids automatic spawning by delivery pipeline roles (`thomas`, `ba`, `shaper`, `builder`, `quick-builder`, `dev`, `qa`, `pr-reviewer`); every skill (`party`, `code-health`) sets `disable-model-invocation: true` so only the owner's slash command starts it.
+- **Agents read-only, skills owner-run**: skills run in the owner's own session; `code-health` writes only its report folder.
 - **No pipeline name collisions**: role names never overlap with Astragentic's 8 pipeline roles.
 - **100% read-only enforced via frontmatter `tools:`**: Claude Code enforces read-only directly for every role (`architect`, `security`, `ux-designer`) without modifying Astragentic's `hook-git-guard.py`. Formal doc authoring remains with the owner's personal `~/.claude/agents/docu.md`.

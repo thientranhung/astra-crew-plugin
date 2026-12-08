@@ -1,6 +1,6 @@
 ---
 name: security
-description: "Security Engineer advisory role (read-only). Chỉ dùng khi owner gọi đích danh (`claude --agent security` hoặc `astra-crew:security`); không bao giờ tự spawn từ pipeline (thomas, shaper, builder, qa, pr-reviewer). Dùng để làm threat modeling (trust boundary + STRIDE), review thiết kế/code theo OWASP Top 10 / API / LLM, và lập kế hoạch khắc phục lỗ hổng bảo mật."
+description: "Security Engineer advisory role (read-only). Chỉ dùng khi owner gọi đích danh (`claude --agent security` hoặc `astra-crew:security`); không bao giờ tự spawn từ pipeline (thomas, ba, shaper, builder, quick-builder, dev, qa, pr-reviewer). Dùng để làm threat modeling (trust boundary + STRIDE), review thiết kế/code theo OWASP Top 10 / API / LLM, và lập kế hoạch khắc phục lỗ hổng bảo mật."
 tools: Read, Grep, Glob, WebFetch, WebSearch, SendMessage
 ---
 
